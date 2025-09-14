@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Günlük Ders Takip Uygulaması</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .goal-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .goal-section label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .goal-section input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 100px;
+        }
+
+        .subjects-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .subjects-section button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .subjects-section button:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .day-box {
+            aspect-ratio: 1;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .day-box:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .day-box.has-data {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .day-number {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .day-box.has-data .day-number {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .day-date {
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .day-total {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .day-box.has-data .day-total {
+            color: white;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            max-width: 200px;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .tooltip.show {
+            opacity: 1;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal h3 {
+            margin-bottom: 20px;
+            color: #333;
+            text-align: center;
+        }
+
+        .subject-selection {
+            margin-bottom: 20px;
+        }
+
+        .subject-selection label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .subject-selection select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .question-input {
+            margin-bottom: 20px;
+        }
+
+        .question-input label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .question-input input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .modal-buttons button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .save-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .save-btn:hover {
+            background: #45a049;
+        }
+
+        .cancel-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .cancel-btn:hover {
+            background: #da190b;
+        }
+
+        .subjects-modal .modal-content {
+            max-width: 400px;
+        }
+
+        .subjects-list {
+            margin-bottom: 20px;
+        }
+
+        .subject-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f9f9f9;
+            margin-bottom: 8px;
+            border-radius: 8px;
+        }
+
+        .subject-item button {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .add-subject {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .add-subject input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .add-subject button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 10px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .goal-section, .subjects-section {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Günlük Ders Takip Uygulaması</h1>
+            <p>Hedeflerinize ulaşmak için her günü takip edin!</p>
+        </div>
+
+        <div class="controls">
+            <div class="goal-section">
+                <label for="dailyGoal">Günlük Hedef:</label>
+                <input type="number" id="dailyGoal" value="180" min="1" max="1000">
+                <span>soru</span>
+            </div>
+            <div class="subjects-section">
+                <button onclick="openSubjectsModal()">📖 Dersleri Düzenle</button>
+            </div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+            <div class="progress-text" id="progressText">0 / 180 soru (%0)</div>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <!-- Day Entry Modal -->
+    <div id="dayModal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">Günlük Soru Girişi</h3>
+            <div class="subject-selection">
+                <label for="subjectSelect">Ders Seçin:</label>
+                <select id="subjectSelect"></select>
+            </div>
+            <div class="question-input">
+                <label for="questionCount">Soru Sayısı:</label>
+                <input type="number" id="questionCount" min="0" max="1000" value="0">
+            </div>
+            <div class="modal-buttons">
+                <button class="save-btn" onclick="saveDay()">💾 Kaydet</button>
+                <button class="cancel-btn" onclick="closeDayModal()">❌ İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subjects Management Modal -->
+    <div id="subjectsModal" class="modal subjects-modal">
+        <div class="modal-content">
+            <h3>📖 Ders Yönetimi</h3>
+            <div class="subjects-list" id="subjectsList"></div>
+            <div class="add-subject">
+                <input type="text" id="newSubjectInput" placeholder="Yeni ders adı...">
+                <button onclick="addSubject()">➕ Ekle</button>
+            </div>
+            <div class="modal-buttons">
+                <button class="save-btn" onclick="closeSubjectsModal()">✅ Tamam</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let dailyGoal = 180;
+        let subjects = ['Matematik', 'Fizik', 'Kimya', 'Biyoloji', 'Türkçe'];
+        let studyData = {};
+        let currentDate = null;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            generateCalendar();
+            updateProgress();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('dailyGoal').addEventListener('change', function() {
+                dailyGoal = parseInt(this.value);
+                updateProgress();
+                saveData();
+            });
+
+            // Close modals when clicking outside
+            window.addEventListener('click', function(event) {
+                const dayModal = document.getElementById('dayModal');
+                const subjectsModal = document.getElementById('subjectsModal');
+                if (event.target === dayModal) {
+                    closeDayModal();
+                }
+                if (event.target === subjectsModal) {
+                    closeSubjectsModal();
+                }
+            });
+
+            // Enter key support for inputs
+            document.getElementById('newSubjectInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addSubject();
+                }
+            });
+
+            document.getElementById('questionCount').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    saveDay();
+                }
+            });
+        }
+
+        function generateCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            
+            const startDate = new Date('2025-09-14');
+            
+            for (let i = 0; i < 30; i++) {
+                const date = new Date(startDate);
+                date.setDate(startDate.getDate() + i);
+                
+                const dayBox = createDayBox(date, i + 1);
+                grid.appendChild(dayBox);
+            }
+        }
+
+        function createDayBox(date, dayNumber) {
+            const dateStr = formatDate(date);
+            const dayData = studyData[dateStr] || {};
+            const totalQuestions = getTotalQuestions(dayData);
+            
+            const dayBox = document.createElement('div');
+            dayBox.className = `day-box ${totalQuestions > 0 ? 'has-data' : ''}`;
+            dayBox.onclick = () => openDayModal(dateStr);
+            
+            dayBox.innerHTML = `
+                <div class="day-number">${dayNumber}. Gün</div>
+                <div class="day-date">${formatDateDisplay(date)}</div>
+                <div class="day-total">${totalQuestions}</div>
+            `;
+            
+            // Tooltip events
+            dayBox.addEventListener('mouseenter', (e) => showTooltip(e, dateStr, dayData));
+            dayBox.addEventListener('mouseleave', hideTooltip);
+            dayBox.addEventListener('mousemove', (e) => moveTooltip(e));
+            
+            return dayBox;
+        }
+
+        function openDayModal(dateStr) {
+            currentDate = dateStr;
+            const modal = document.getElementById('dayModal');
+            const title = document.getElementById('modalTitle');
+            const subjectSelect = document.getElementById('subjectSelect');
+            const questionInput = document.getElementById('questionCount');
+            
+            title.textContent = `${formatDateDisplay(new Date(dateStr))} - Soru Girişi`;
+            
+            // Populate subjects
+            subjectSelect.innerHTML = '';
+            subjects.forEach(subject => {
+                const option = document.createElement('option');
+                option.value = subject;
+                option.textContent = subject;
+                subjectSelect.appendChild(option);
+            });
+            
+            // Load existing data if available
+            const dayData = studyData[dateStr] || {};
+            if (Object.keys(dayData).length > 0) {
+                const firstSubject = Object.keys(dayData)[0];
+                subjectSelect.value = firstSubject;
+                questionInput.value = dayData[firstSubject] || 0;
+            } else {
+                questionInput.value = 0;
+            }
+            
+            modal.style.display = 'block';
+            questionInput.focus();
+        }
+
+        function closeDayModal() {
+            document.getElementById('dayModal').style.display = 'none';
+            currentDate = null;
+        }
+
+        function saveDay() {
+            if (!currentDate) return;
+            
+            const subject = document.getElementById('subjectSelect').value;
+            const questionCount = parseInt(document.getElementById('questionCount').value) || 0;
+            
+            if (!studyData[currentDate]) {
+                studyData[currentDate] = {};
+            }
+            
+            if (questionCount > 0) {
+                studyData[currentDate][subject] = questionCount;
+            } else {
+                delete studyData[currentDate][subject];
+                if (Object.keys(studyData[currentDate]).length === 0) {
+                    delete studyData[currentDate];
+                }
+            }
+            
+            saveData();
+            generateCalendar();
+            updateProgress();
+            closeDayModal();
+        }
+
+        function openSubjectsModal() {
+            const modal = document.getElementById('subjectsModal');
+            updateSubjectsList();
+            modal.style.display = 'block';
+        }
+
+        function closeSubjectsModal() {
+            document.getElementById('subjectsModal').style.display = 'none';
+        }
+
+        function updateSubjectsList() {
+            const list = document.getElementById('subjectsList');
+            list.innerHTML = '';
+            
+            subjects.forEach((subject, index) => {
+                const item = document.createElement('div');
+                item.className = 'subject-item';
+                item.innerHTML = `
+                    <span>${subject}</span>
+                    <button onclick="removeSubject(${index})">🗑️ Sil</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function addSubject() {
+            const input = document.getElementById('newSubjectInput');
+            const newSubject = input.value.trim();
+            
+            if (newSubject && !subjects.includes(newSubject)) {
+                subjects.push(newSubject);
+                input.value = '';
+                updateSubjectsList();
+                saveData();
+            }
+        }
+
+        function removeSubject(index) {
+            if (subjects.length > 1) { // Keep at least one subject
+                subjects.splice(index, 1);
+                updateSubjectsList();
+                saveData();
+            }
+        }
+
+        function showTooltip(e, dateStr, dayData) {
+            const tooltip = document.getElementById('tooltip');
+            const date = new Date(dateStr);
+            let tooltipContent = `<strong>${formatDateDisplay(date)}</strong><br>`;
+            
+            if (Object.keys(dayData).length > 0) {
+                Object.entries(dayData).forEach(([subject, count]) => {
+                    tooltipContent += `${subject}: ${count} soru<br>`;
+                });
+                tooltipContent += `<strong>Toplam: ${getTotalQuestions(dayData)} soru</strong>`;
+            } else {
+                tooltipContent += 'Henüz veri girilmemiş';
+            }
+            
+            tooltip.innerHTML = tooltipContent;
+            tooltip.classList.add('show');
+            moveTooltip(e);
+        }
+
+        function hideTooltip() {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.classList.remove('show');
+        }
+
+        function moveTooltip(e) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.style.left = (e.pageX + 10) + 'px';
+            tooltip.style.top = (e.pageY - 10) + 'px';
+        }
+
+        function updateProgress() {
+            // Get today's date (14.09.2025 başlangıç olarak)
+            const today = new Date();
+            const startDate = new Date('2025-09-14');
+            const daysDiff = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
+            
+            // Calculate today's date string
+            let todayDateStr;
+            if (daysDiff >= 0 && daysDiff < 30) {
+                const todayDate = new Date(startDate);
+                todayDate.setDate(startDate.getDate() + daysDiff);
+                todayDateStr = formatDate(todayDate);
+            } else {
+                // If outside range, use first day as default
+                todayDateStr = formatDate(startDate);
+            }
+            
+            // Get today's data
+            const todayData = studyData[todayDateStr] || {};
+            const todayQuestions = getTotalQuestions(todayData);
+            
+            const percentage = Math.min(100, (todayQuestions / dailyGoal) * 100);
+            
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            progressFill.style.width = percentage + '%';
+            
+            // Format today's date for display
+            const todayFormatted = formatDateDisplay(new Date(todayDateStr));
+            progressText.textContent = `Bugün: ${todayQuestions} / ${dailyGoal} soru (%${percentage.toFixed(1)}) - ${todayFormatted}`;
+        }
+
+        function getTotalQuestions(dayData) {
+            return Object.values(dayData).reduce((sum, count) => sum + count, 0);
+        }
+
+        function formatDate(date) {
+            return date.toISOString().split('T')[0];
+        }
+
+        function formatDateDisplay(date) {
+            const options = { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                weekday: 'long'
+            };
+            return date.toLocaleDateString('tr-TR', options);
+        }
+
+        function saveData() {
+            const data = {
+                dailyGoal: dailyGoal,
+                subjects: subjects,
+                studyData: studyData
+            };
+            
+            // Store in memory (since localStorage is not available)
+            window.studyTrackerData = data;
+            
+            // Also try to store in a more persistent way if possible
+            try {
+                // Create a JSON string to simulate persistence
+                const jsonData = JSON.stringify(data);
+                // Store in a global variable that persists during the session
+                if (!window.persistentStorage) {
+                    window.persistentStorage = {};
+                }
+                window.persistentStorage.studyTracker = jsonData;
+            } catch (e) {
+                // Fallback to memory storage
+                window.studyTrackerData = data;
+            }
+        }
+
+        function loadData() {
+            try {
+                // Try to load from persistent storage first
+                if (window.persistentStorage && window.persistentStorage.studyTracker) {
+                    const data = JSON.parse(window.persistentStorage.studyTracker);
+                    dailyGoal = data.dailyGoal || 180;
+                    subjects = data.subjects || ['Matematik', 'Fizik', 'Kimya', 'Biyoloji', 'Türkçe'];
+                    studyData = data.studyData || {};
+                } else if (window.studyTrackerData) {
+                    // Fallback to memory storage
+                    const data = window.studyTrackerData;
+                    dailyGoal = data.dailyGoal || 180;
+                    subjects = data.subjects || ['Matematik', 'Fizik', 'Kimya', 'Biyoloji', 'Türkçe'];
+                    studyData = data.studyData || {};
+                }
+                
+                document.getElementById('dailyGoal').value = dailyGoal;
+            } catch (e) {
+                // Use defaults if loading fails
+                dailyGoal = 180;
+                subjects = ['Matematik', 'Fizik', 'Kimya', 'Biyoloji', 'Türkçe'];
+                studyData = {};
+                document.getElementById('dailyGoal').value = dailyGoal;
+            }
+        }
+    </script>
+</body>
+</html>
